@@ -35,6 +35,8 @@ const fireChange = (sel, value) => $(sel).evaluate((el, v) => { el.value = v; el
 // like text-transform:uppercase on headings would break these checks.
 const text = sel => $(sel).textContent();
 const modalOpen = () => $("#modal").evaluate(d => d.open);
+// Saved rosters live in a dialog opened from Roster tools > Load roster.
+const listedRosters = async () => { await $("#bLoad").click(); const t = await text("#rBody"); await $("#rClose").click(); return t; };
 
 try {
   await page.goto(pathToFileURL(INDEX).href);
@@ -87,6 +89,14 @@ try {
     if (await $("#v-build select[data-uci]").count()) await $("#v-build select[data-uci]").first().selectOption("1");
     if (await $("#v-build input[data-uup]").count()) await $("#v-build input[data-uup]").first().check();
 
+    // Draft cards: 2 Missions and 2 Deployments as dropdowns; a pick is greyed out in the other box.
+    await $("#bDm0").selectOption({ index: 1 });
+    await $("#bDm1").selectOption({ index: 2 });
+    await $("#bDd0").selectOption({ index: 1 });
+    const m0 = await $("#bDm0").inputValue();
+    expect(await $(`#bDm1 option[value="${m0}"]`).isDisabled(), "Mission 1's card should be greyed out in Mission 2");
+    expect(await page.evaluate(() => st.build.missions.length === 2 && st.build.deps.length === 1), "draft picks weren't stored on the roster");
+
     const issues = await text("#v-build .issues");
     expect(issues.includes("Roster is legal"), `sample roster should be legal, got: ${issues}`);
 
@@ -96,11 +106,11 @@ try {
     expect(!(await modalOpen()), "modal didn't close");
 
     await $("#bSave").click();
-    expect((await text("#v-build")).includes(`Smoke ${race}`), "saved roster isn't listed");
+    expect((await listedRosters()).includes(`Smoke ${race}`), "saved roster isn't listed under Load roster");
 
     // Save as new: the prompt is accepted with its default name, so a "(2)" copy appears
     // and later saves go to the copy, leaving the original alone.
-    const savedCount = () => page.locator("#v-build button[data-rload]").count();
+    const savedCount = () => page.evaluate(() => st.rosters.length);
     const before = await savedCount();
     await $("#bSaveAs").click();
     expect((await savedCount()) === before + 1, "Save as new didn't add a roster");
@@ -231,7 +241,13 @@ try {
   log("saved rosters survive a reload");
   await page.reload();
   await nav("build");
-  expect((await text("#v-build")).includes("Smoke P"), "rosters didn't persist");
+  expect((await listedRosters()).includes("Smoke P"), "rosters didn't persist");
+  log("Load roster: open another saved roster from the dialog");
+  await $("#bLoad").click();
+  const target = await page.evaluate(() => st.rosters.find(r => r.id !== st.build.id).name);
+  await $("#rDlg .sr", { hasText: target }).first().locator("button[data-rload]").click();
+  expect(!(await $("#rDlg").evaluate(d => d.open)), "Load didn't close the saved rosters dialog");
+  expect((await page.inputValue("#bName")) === target, "Load didn't open the chosen roster");
   expect(!(await modalOpen()), "a healthy save shouldn't trigger the saved-data notice");
   expect(!(await $("#acctBtn").isVisible()), "the offline file has no server, so no Sign in button");
 
@@ -247,10 +263,10 @@ try {
   const file = await download.path();
   const savedN = await page.evaluate(() => st.rosters.length); // one per race, plus each race's "Save as new" copy
   await page.evaluate(() => { st.rosters = []; save(); renderBuild(); });
-  expect(!(await text("#v-build")).includes("Smoke T"), "rosters weren't cleared");
+  expect(!(await listedRosters()).includes("Smoke T"), "rosters weren't cleared");
   await $("#bFile").setInputFiles(file);
   await page.waitForFunction((n) => st.rosters.length === n, savedN);
-  expect((await text("#v-build")).includes("Smoke T"), "imported rosters don't show");
+  expect((await listedRosters()).includes("Smoke T"), "imported rosters don't show");
   // Importing it again: the app lists the rosters it already has and asks.
   await $("#bFile").setInputFiles(file);
   await page.waitForSelector('[data-dupes="skip"]');
@@ -305,20 +321,46 @@ try {
   await $("#gClose").click();
   expect(await $("nav.tabs").evaluate(n => n.getBoundingClientRect().width > 600), "tab bar should still be at the bottom at 690px");
 
-  log("Fold width (690): Build has the list beside a summary column");
+  log("Fold width (690): Build is the command band, with the catalog in a drawer");
   await nav("build");
   await $("#bNew").click();
-  expect(await $("#v-build .bside").isVisible(), "Build summary column missing at 690px");
-  expect(await $("#v-build .bside .gauges").isVisible() && await $("#v-build .bside .issues").isVisible(), "gauges and roster check should be in the status column");
-  expect(await $("#v-build .bcat").count() === 0, "the unit catalog column is desktop-only");
-  await $("#pickU summary").click();
-  await $("#v-build button[data-uadd]:not([disabled])").first().click();
-  expect(await $("#v-build button[data-urm]").count() === 1, "adding a unit at 690px didn't work");
+  expect(await $("#v-build .band .gauges").isVisible() && await $("#v-build .band .slotgrid").isVisible(), "the band should show the gauges and slots");
+  expect(await $("#v-build .bcat").count() === 0 && await $("#pickU").count() === 0, "the Fold uses the drawer, not a catalog column or dropdown picker");
+  await $('#v-build [data-drawer="units"]').click();
+  await page.waitForFunction(() => document.querySelector("#v-build .bdrawer.on"));
+  // A new roster has no faction, so its first unit overflows a slot: a new problem.
+  await $("#v-build .bdrawer button[data-uadd]:not([disabled])").first().click();
+  expect(await $("#v-build button[data-urm]").count() === 1, "adding from the drawer didn't add a unit");
+  expect(await $("#v-build .bdrawer.on").count() === 1, "the drawer should stay open between picks");
+  expect(await $("#v-build #bChk .issues li.new").count() >= 1, "a new problem should open Roster check with the alert on it");
+  expect(await $("#v-build .band .chkline.alert").count() === 1, "the legality line should pulse for a new problem");
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("#v-build .bdrawer.on"));
+  await $("#v-build [data-chkhide]").click();
+  expect(await $("#v-build #bChk").count() === 0, "Hide didn't close Roster check");
+  await $("#v-build .band .chkline").click();
+  expect(await $("#v-build #bChk").isVisible(), "the legality line should open Roster check");
+  await page.evaluate(() => window.scrollTo(0, 400));
+  await page.waitForFunction(() => document.querySelector("#v-build .bstrip.on"));
+  await page.evaluate(() => window.scrollTo(0, 0));
 
-  log("desktop (1440): Build adds an always-open unit catalog");
+  log("tablet width (1000): catalog column on the right");
+  await page.setViewportSize({ width: 1000, height: 760 });
+  await page.waitForFunction(() => document.querySelector("#v-build .bcat"));
+  expect(await $("nav.tabs").evaluate(n => n.getBoundingClientRect().width > 900), "tab bar should still be at the bottom at 1000px");
+  const catL = await $("#v-build .bcat").evaluate(e => e.getBoundingClientRect().left);
+  const mainL = await $("#v-build .bmain").evaluate(e => e.getBoundingClientRect().left);
+  expect(catL > mainL, "the catalog should sit to the right of the roster");
+  // Every setup dropdown shows its full text.
+  const cut = await page.evaluate(() => { const c = document.createElement("canvas").getContext("2d"); return [...document.querySelectorAll("#v-build .setgrid select")].filter(s => { c.font = getComputedStyle(s).font; return Math.max(...[...s.options].map(o => c.measureText(o.text).width)) + 34 > s.clientWidth; }).map(s => s.id); });
+  expect(!cut.length, `band dropdowns too narrow for their text: ${cut}`);
+
+  log("desktop (1440): catalog column, Roster check under the rail");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.waitForFunction(() => document.querySelector("#v-build .bcat")); // resize re-arranges Build live
+  await page.waitForFunction(() => document.querySelector("#v-build .brchk"));
   expect(await $("#pickU").count() === 0, "desktop should show the catalog, not the Add a unit dropdown");
+  const chkBox = await $("#v-build .brchk").evaluate(e => { const r = e.getBoundingClientRect(), n = document.querySelector("nav.tabs").getBoundingClientRect(); return { top: r.top, nb: n.bottom, l: r.left, nl: n.left }; });
+  expect(chkBox.top > chkBox.nb && Math.abs(chkBox.l - chkBox.nl) < 2, `Roster check should sit under the rail: ${JSON.stringify(chkBox)}`);
   const minBefore = await text('#v-build .gauge[data-g="min"] .n');
   await $("#v-build .bcat button[data-uadd]:not([disabled])").nth(1).click();
   expect(await $("#v-build button[data-urm]").count() === 2, "adding from the catalog didn't add a unit");
@@ -348,7 +390,7 @@ try {
   }
   await nav("build");
   await page.setViewportSize({ width: 400, height: 850 });
-  await page.waitForFunction(() => !document.querySelector("#v-build .bgrid"));
+  await page.waitForFunction(() => !document.querySelector("#v-build .band"));
   expect(await $("#pickU").count() === 1, "back at phone width, Build should be the single stack with its Add a unit picker");
   await nav("cards");
   await $("#v-cards button.pick").first().click();

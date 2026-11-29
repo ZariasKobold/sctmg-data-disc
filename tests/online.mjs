@@ -88,7 +88,9 @@ try {
   await alice2.signIn();
   await alice2.until(() => st.rosters.some((r) => r.name === "Alpha Squad"), null, "Alpha Squad to sync to the second device");
   await alice2.nav("build");
-  expect((await alice2.$("#v-build").textContent()).includes("Alpha Squad"), "synced roster not listed");
+  await alice2.$("#bLoad").click();
+  expect((await alice2.$("#rBody").textContent()).includes("Alpha Squad"), "synced roster not listed under Load roster");
+  await alice2.$("#rClose").click();
 
   log("a delete on one device reaches the other");
   await makeRoster(alice2, "Doomed");
@@ -96,7 +98,9 @@ try {
   await alice1.st(() => syncRosters());
   await alice1.until(() => st.rosters.some((r) => r.name === "Doomed"), null, "Doomed to arrive");
   const doomedId = await alice2.st(() => st.rosters.find((r) => r.name === "Doomed").id);
-  await alice2.$(`#v-build button[data-rdel="${doomedId}"]`).click();
+  await alice2.$("#bLoad").click();
+  await alice2.$(`#rDlg button[data-rdel="${doomedId}"]`).click();
+  await alice2.$("#rClose").click();
   await alice2.until(() => !Object.keys(st.tomb).length, null, "the delete to upload");
   await alice1.st(() => syncRosters());
   await alice1.until(() => !st.rosters.some((r) => r.name === "Doomed"), null, "Doomed to disappear");
@@ -105,7 +109,8 @@ try {
   await alice1.nav("build");
   const alphaId = await alice1.st(() => st.rosters.find((r) => r.name === "Alpha Squad").id);
   await alice1.page.evaluate(() => { navigator.share = undefined; });
-  await alice1.$(`#v-build button[data-rshare="${alphaId}"]`).click();
+  await alice1.$("#bLoad").click();
+  await alice1.$(`#rDlg button[data-rshare="${alphaId}"]`).click();
   await alice1.until(() => document.querySelector("#shareLink"), null, "share link");
   const link = await alice1.$("#shareLink").inputValue();
   expect(/#share=[A-Z0-9]{8}$/.test(link), "bad share link " + link);

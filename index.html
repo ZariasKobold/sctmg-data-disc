@@ -269,14 +269,14 @@ dialog .mh h3{text-transform:uppercase;letter-spacing:.05em}
    Mobile first: everything above is the phone layout. Wider screens only
    rearrange the same panels so related things sit side by side; nothing
    here adds a feature a phone doesn't have.
-   600px+  (Fold unfolded, about 690px wide; tablets): Build list + sticky summary column
-           (meters, roster check, save), Cards list + card detail, Glossary
+   600px+  (Fold unfolded, about 690px wide; tablets): Build command band and
+           catalog drawer (column from 900px), Cards list + card detail, Glossary
            filters pinned beside the list (one reading column: two columns
            on a long scrolling list make you scroll back up mid-read).
    1100px+ (desktop): bottom tab bar becomes a framed HUD side rail.
-   1280px+ Build adds an always-open unit catalog column on the left.
-   Build's columns are arranged by renderBuild() (buildLayout()), so the
-   reading order matches what's on screen. */
+   Build has its own block below (BUILD: COMMAND LAYOUT); its panels are
+   arranged by renderBuild() (buildLayout()), so the reading order matches
+   what's on screen. */
 .cdetail{display:none}
 /* Hierarchy, all sizes: loud = your roster and its status (HUD frames);
    quiet = tools for adding things and file management (no brackets, no
@@ -374,15 +374,6 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
 @media (min-width:600px){
   main{max-width:var(--maxw)}
   #v-setup,#v-play{max-width:720px;margin:0 auto}
-  .bgrid{display:grid;grid-template-columns:minmax(0,1fr) clamp(236px,36%,300px);gap:14px;align-items:start}
-  .bgrid.l3{grid-template-columns:240px minmax(0,1fr) 300px}
-  /* Narrow status column (Fold): short slot labels so "Support" fits. */
-  .bgrid.l2 .sc .lf{display:none}
-  .bgrid.l2 .sc .ls{display:inline}
-  /* Side columns stay in view and scroll on their own (above the bottom tab bar). */
-  .bcat,.bside{position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);max-height:calc(100vh - 128px);overflow:auto;overscroll-behavior:contain;
-    padding:1px;scrollbar-width:thin;scrollbar-color:var(--hl) transparent}
-  .bcat>.panel:last-child,.bside>.panel:last-child{margin-bottom:0}
 
   .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:14px;align-items:start}
   .cdetail{display:block;position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px);max-height:calc(100vh - 150px);overflow:auto;overscroll-behavior:contain}
@@ -395,7 +386,6 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
   /* Header lines up with the rail, so rail + content read as one centred console. */
   header.top{padding-left:max(14px,calc((100vw - var(--maxw)) / 2 + 12px));padding-right:max(14px,calc((100vw - var(--maxw)) / 2 + 12px))}
   .toast{bottom:24px}
-  .bcat,.bside{max-height:calc(100vh - 88px)}
   dialog{margin:auto;border-bottom:1px solid var(--hl);border-radius:3px;max-height:85vh}
   nav.tabs{position:fixed;top:calc(env(safe-area-inset-top,0px) + 68px);bottom:auto;right:auto;left:max(16px,calc((100vw - var(--maxw)) / 2 + 12px));width:216px;
     display:flex;flex-direction:column;gap:7px;padding:38px 12px 16px;counter-reset:nav;
@@ -415,11 +405,131 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
 }
 @media (min-width:1500px){
   :root{--maxw:1440px}
-  .bgrid.l3{grid-template-columns:280px minmax(0,1fr) 340px}
-  /* Room to spare: the roster form packs into 2x2 (name | race, scale | faction). */
-  .bgrid.l3 .bform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px;align-items:start}
-  .bgrid.l3 .bform>*{margin-top:0 !important}
 }
+
+/* ===================== BUILD: COMMAND LAYOUT (600px+)
+   Phones keep the single stack above. From 600px Build is a console:
+   - the command band: roster name, race, mineral/gas gauges, slots and the
+     legality line, then the setup choices (scale, faction, 2 Missions and
+     2 Deployments) on one even grid so every dropdown shows its full text
+     (2 columns on the Fold, 4 from 900px, 6 in one row from 1500px);
+   - a slim status strip that takes over once the gauges scroll away;
+   - Units, then Tactical cards (sized to what you took);
+   - the catalog: a drawer from the right on the Fold (600-899), a column
+     on the right from 900px;
+   - Roster check: opens under the band below 1100px, sits under the
+     Command rail from 1100px;
+   - Roster tools as one quiet bar at the bottom, Save the one loud button.
+   renderBuild() builds each arrangement (buildLayout() 2, 3 or 4). */
+.band{padding:10px 12px 12px}
+.bandhd{display:flex;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid color-mix(in srgb,var(--hl) 70%,transparent)}
+.bandhd input.rname{flex:1;min-width:0;min-height:36px;padding:5px 8px;border-color:transparent;background:transparent;font:700 1rem var(--display);letter-spacing:.06em;text-transform:uppercase;text-overflow:ellipsis}
+.bandhd input.rname:hover{border-color:var(--hl)}
+.svd{font-size:.78rem;color:var(--muted);white-space:nowrap}
+.svd.dirty{color:var(--warn)}
+.statusrow{display:grid;grid-template-columns:96px 196px minmax(0,1fr);align-items:center;gap:12px}
+.seg.vert{flex-direction:column}
+.seg.vert button{padding:8px 10px;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase}
+.band .gauges{margin:0;gap:8px}
+.band .dial{width:92px}
+.band .gv b{font-size:1.35rem}
+.band .gleft{font-size:.74rem}
+.slotsblk .slotgrid{margin-top:0}
+.setgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;margin-top:12px}
+.setgrid label.f{font:600 .66rem var(--display);letter-spacing:.14em;text-transform:uppercase;margin-bottom:2px;display:flex;justify-content:space-between;gap:6px}
+.setgrid label.f{height:15px;line-height:15px;align-items:flex-end}
+.setgrid label.f .lk{font:600 .72rem/15px var(--body);letter-spacing:0;text-transform:none}
+.setgrid select,.setgrid input{min-height:38px;padding:6px 8px;font-size:.92rem}
+.setgrid .grp2{grid-column:1/-1;font:600 .66rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:4px 0 -4px}
+@media (max-width:479px){.setgrid{grid-template-columns:minmax(0,1fr)}}
+.panel h2 .hgrp{display:flex;align-items:baseline;gap:10px}
+.addbtn{font-size:.78rem !important;letter-spacing:.08em;text-transform:uppercase}
+.issues li{overflow:hidden}
+#bChk.bad{border-color:color-mix(in srgb,var(--bad) 55%,var(--hl))}
+#bChk h2 .btn{font-size:.8rem}
+.toolsbar .row{gap:6px}
+.toolsbar .sep{display:none;width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+/* Status strip: a sticky zero-height holder so it takes no room in the page. */
+.bstripw{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,56px));z-index:4;height:0}
+.bstrip{position:absolute;left:-12px;right:-12px;top:0;padding:7px 12px 8px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:center;gap:6px 12px;
+  background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--hl);
+  transform:translateY(-8px);opacity:0;visibility:hidden;transition:opacity .18s,transform .18s,visibility 0s .18s}
+.bstrip.on{transform:none;opacity:1;visibility:visible;transition:opacity .18s,transform .18s}
+.bstrip .mm .n{font:700 .95rem var(--display)}
+.bstrip .mm .n span{font-size:.75rem;color:var(--muted)}
+.bstrip .mm small{font:600 .6rem var(--display);letter-spacing:.14em;color:var(--muted);text-transform:uppercase;margin-right:6px}
+.bstrip .bar{height:5px;margin-top:3px;background:repeating-linear-gradient(90deg,var(--panel2) 0 6px,transparent 6px 8px)}
+.bstrip .bar i{display:block;height:100%;background:repeating-linear-gradient(90deg,var(--acc) 0 6px,transparent 6px 8px);box-shadow:0 0 8px var(--glow)}
+.bstrip .over .bar i{background:repeating-linear-gradient(90deg,var(--bad) 0 6px,transparent 6px 8px)}
+.bstrip .over .n{color:var(--bad)}
+.bstrip .chkline{margin:0;white-space:nowrap}
+.bstrip .slotgrid{margin:0;grid-column:1/-1;order:9}
+.bstrip .sc{padding:1px 2px}
+.bstrip .sc b{font-size:.82rem}
+.bstrip .sc small{font-size:.52rem}
+.bstrip .pips{display:none}
+/* Catalog drawer (Fold): slides in from the right and stays open between picks. */
+.bscrim{position:fixed;inset:0;z-index:7;background:rgba(3,7,15,.45);opacity:0;pointer-events:none;transition:opacity .2s}
+.bscrim.on{opacity:1;pointer-events:auto}
+.bdrawer{position:fixed;top:calc(env(safe-area-inset-top,0px) + var(--hdr,56px));right:0;bottom:0;width:min(360px,88vw);z-index:8;display:flex;flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom,0px);background:linear-gradient(180deg,var(--tint),var(--panel) 160px);border-left:1px solid var(--hl);
+  box-shadow:-10px 0 40px -10px var(--glow),-20px 0 40px rgba(0,0,0,.35);transform:translateX(105%);visibility:hidden;transition:transform .22s ease-out,visibility 0s .22s}
+.bdrawer.on{transform:none;visibility:visible;transition:transform .22s ease-out}
+.bdrawer::before{content:"";position:absolute;left:-2px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,transparent,var(--acc) 20%,var(--acc) 80%,transparent);box-shadow:0 0 10px var(--glow)}
+.bdrawer .dh{display:flex;align-items:center;gap:8px;padding:12px 12px 8px}
+.bdrawer .dh h3{flex:1;font-size:.9rem;text-transform:uppercase;letter-spacing:.1em}
+.bdrawer .cattabs,.bdrawer .cathint{margin-left:12px;margin-right:12px}
+.bdrawer .db{padding:0 12px 16px;overflow:auto;overscroll-behavior:contain;flex:1;scrollbar-width:thin;scrollbar-color:var(--hl) transparent}
+@media (prefers-reduced-motion:reduce){.bdrawer,.bscrim,.bstrip{transition:none}}
+@media (min-width:900px){
+  .statusrow{grid-template-columns:110px 236px minmax(0,1fr)}
+  .band .dial{width:108px}
+  .band .gv b{font-size:1.6rem}
+  .setgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .bstrip{grid-template-columns:200px 200px minmax(0,1fr) auto}
+  .bstrip .slotgrid{grid-column:auto;order:0}
+  .toolsbar .sep{display:block}
+  /* Catalog column on the right, in view and scrolling on its own. */
+  .bbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+  .bcat{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,56px) + 58px);max-height:calc(100vh - var(--hdr,56px) - 58px - 76px);overflow:auto;overscroll-behavior:contain;
+    padding:1px;scrollbar-width:thin;scrollbar-color:var(--hl) transparent}
+  .bcat>.panel:last-child{margin-bottom:0}
+}
+@media (min-width:1100px){
+  .bcat{max-height:calc(100vh - var(--hdr,56px) - 58px - 20px)}
+  /* Roster check sits under the Command rail. */
+  .brchk{position:fixed;left:max(16px,calc((100vw - var(--maxw)) / 2 + 12px));width:216px;margin:0;
+    top:calc(env(safe-area-inset-top,0px) + 68px + var(--railH,320px) + 12px);bottom:16px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--hl) transparent}
+  .brchk .issues li{font-size:.86rem}
+}
+@media (min-width:1500px){
+  .setgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .setgrid .grp2{display:none}
+  .bbody{grid-template-columns:minmax(0,1fr) 340px}
+}
+
+/* ===================== THE PROBLEM ALERT
+   A new problem: the legality line pulses twice, an overfull slot flashes,
+   and the new item in Roster check gets a red scan sweep, like a HUD
+   flagging a contact. Once per new problem, never on ordinary redraws
+   (renderBuild() compares with the last list). Reduced motion: colour only. */
+@keyframes chkPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bad) 70%,transparent);background:color-mix(in srgb,var(--bad) 22%,transparent)}
+  60%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent;background:transparent}}
+@keyframes dotBlink{50%{opacity:.15}}
+@keyframes scanBg{from{background:color-mix(in srgb,var(--bad) 24%,transparent)}to{background:transparent}}
+@keyframes scanBar{from{transform:translateX(-120%)}to{transform:translateX(420%)}}
+.chkline.alert{animation:chkPulse .9s ease-out 2;border-radius:2px;padding:2px 6px;margin-left:-6px}
+.chkline.alert::before{animation:dotBlink .3s steps(2) 6}
+.sc.over.alert,.brchk.flash{animation:chkPulse .9s ease-out 2}
+.issues li.new{animation:scanBg 2.6s ease-out;margin:0 -12px;padding-left:30px;padding-right:12px}
+.issues li.new::before{left:14px}
+.issues li.new::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bad) 55%,transparent) 70%,var(--bad) 96%,transparent);
+  filter:blur(1px);animation:scanBar .85s cubic-bezier(.4,0,.2,1) 2 both}
+@media (prefers-reduced-motion:reduce){
+  .chkline.alert,.chkline.alert::before,.sc.over.alert,.brchk.flash,.issues li.new,.issues li.new::after{animation:none}
+  .issues li.new{background:color-mix(in srgb,var(--bad) 14%,transparent)}
+  .issues li.new::after{content:none}}
 </style>
 </head>
 <body data-race="T">
@@ -440,6 +550,7 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
 </nav>
 <dialog id="modal"><div class="mh"><h3 id="mTitle"></h3><button class="btn sm" id="mClose">Close</button></div><div class="mb" id="mBody"></div></dialog>
 <dialog id="gloss" aria-labelledby="gTitle"><div class="mh"><button class="btn sm" id="gBack" hidden aria-label="Back to the previous term">‹</button><h3 id="gTitle"></h3><button class="btn sm" id="gClose">Close</button></div><div class="mb" id="gBody"></div></dialog>
+<dialog id="rDlg" aria-labelledby="rTitle"><div class="mh"><h3 id="rTitle">Saved rosters</h3><button class="btn sm" id="rClose">Close</button></div><div class="mb" id="rBody"></div></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1447,27 +1558,50 @@ function showTac(id){const t=T(id);openModal(t.n,tacCardHTML(t))}
 function missionHTML(m,scale){const v=m[scale==="sk"?"sk":"std"];return `<div class="note">${scale==="sk"?"Skirmish":"Standard"} · starting Supply ${v.sup}, +${v.esc} per Round · ${v.len} Rounds · ${v.lead?`ends early on a ${v.lead}+ VP lead`:"no early-win VP lead"}</div><div class="phh">Mission parameters</div><div class="ab">${rt(v.params)}</div><div class="phh">Scoring</div><div class="ab">${rt(v.score)}</div>${v.extra?`<div class="phh">Additional</div><div class="ab">${rt(v.extra)}</div>`:""}`}
 
 /* ===================== BUILD VIEW ===================== */
-// Build tab view state (not saved): which desktop catalog tab is showing,
-// which phone/Fold picker stays open after adding from it, and which unit or
-// card was just added (it glows once so you see where it landed).
-let catTab="units",openPick="",freshKey="";
+// Build tab view state (not saved): which catalog tab is showing, which phone
+// picker stays open after adding from it, which unit or card was just added
+// (it glows once so you see where it landed), whether Roster check is open
+// under the band (600-1099px), whether the Fold's catalog drawer is open, and
+// the problems at the last redraw (new ones get the alert).
+let catTab="units",openPick="",freshKey="",chkOpen=false,drawerOpen=false,drawerNew=false,lastChk={id:"",list:null};
+// "saved" when the roster matches its saved copy, "dirty" when it has edits, "new" when never saved.
+function rosterState(b){const s=st.rosters.find(r=>r.id===b.id);if(!s)return"new";const k=x=>JSON.stringify(Object.assign({},x,{updated:0}));return k(s)===k(b)?"saved":"dirty"}
+const svdHTML=rs=>rs==="saved"?`<span class="svd">✓ Saved</span>`:`<span class="svd dirty">● ${rs==="dirty"?"Unsaved changes":"Not saved yet"}</span>`;
 function renderBuild(){
   const b=st.build;setRace(b.race);const L=limits(b),t=totals(b);
   const facs=TAC.filter(x=>x.r===b.race&&x.type==="Faction");
   const tacs=TAC.filter(x=>x.r===b.race&&x.type!=="Faction");
   const units=UNITS.filter(u=>u.r===b.race&&!u.sum);
   const pct=(a,m)=>Math.min(100,m?a/m*100:0);
-  const lay=buildLayout(),where=lay===3?"catalog on the left":"list below";
+  // 1 phone stack, 2 Fold (band + drawer), 3 tablet (band + catalog column), 4 desktop (+ check under the rail).
+  const lay=buildLayout(),where=lay===1?"list below":lay===2?"Add button":"catalog on the right";
+  if(lay!==2)drawerOpen=false;
+  // Problems that weren't there at the last redraw of this same roster get the alert.
+  const is=issues(b),legal=!is.length;
+  const fresh=lastChk.id===b.id&&lastChk.list?is.filter(x=>!lastChk.list.includes(x)):[];
+  lastChk={id:b.id,list:is};
+  if(fresh.length&&(lay===2||lay===3))chkOpen=true;
+  const alert=fresh.length?" alert":"";
+
+  const raceSeg=vert=>`<div class="seg${vert?" vert":""}" role="group" aria-label="Race">${Object.entries(RACES).map(([k,v])=>`<button data-race="${k}" aria-pressed="${b.race===k}">${v}</button>`).join("")}</div>`;
+  const scaleOpts=Object.entries(SCALES).map(([k,v])=>`<option value="${k}" ${b.scale===k?"selected":""}>${v.n}${k!=="go"?` (${v.min} / ${v.min/10})`:""}</option>`).join("");
   const form=`<div class="panel bform"><div class="row"><div class="grow"><label class="f" for="bName">Roster name</label><input type="text" id="bName" value="${esc(b.name)}"></div></div>
-  <div style="margin-top:10px"><label class="f">Race</label><div class="seg" role="group">${Object.entries(RACES).map(([k,v])=>`<button data-race="${k}" aria-pressed="${b.race===k}">${v}</button>`).join("")}</div></div>
-  <div class="row" style="margin-top:10px"><div class="grow"><label class="f" for="bScale">Engagement scale</label><select id="bScale">${Object.entries(SCALES).map(([k,v])=>`<option value="${k}" ${b.scale===k?"selected":""}>${v.n}${k!=="go"?` (${v.min} / ${v.min/10})`:""}</option>`).join("")}</select></div>
+  <div style="margin-top:10px"><label class="f">Race</label>${raceSeg(false)}</div>
+  <div class="row" style="margin-top:10px"><div class="grow"><label class="f" for="bScale">Engagement scale</label><select id="bScale">${scaleOpts}</select></div>
   ${b.scale==="go"?`<div style="width:120px"><label class="f" for="bGo">Minerals</label><input type="number" id="bGo" min="2001" step="50" value="${b.goMin}"></div>`:""}</div>
   <div style="margin-top:10px"><label class="f" for="bFac">Faction Card</label><select id="bFac"><option value="">Choose…</option>${facs.map(f=>`<option value="${f.id}" ${b.faction===f.id?"selected":""}>${f.n} — ${Object.entries(f.slots).map(e=>e[1]+" "+e[0]).join(", ")}</option>`).join("")}</select>
   ${b.faction?`<button class="link" style="margin-top:6px" data-tac="${b.faction}">Read ${esc(T(b.faction).n)} card</button>`:""}</div></div>`;
 
+  // ---- Draft cards: 2 Missions and 2 Deployments travel with the roster (Core Rules 9.2).
+  // A card picked in one box is greyed out in the other: no duplicates in your own set.
+  const deps=DEPLOYS.filter(d=>(b.scale==="sk")===(d.sc==="sk"));
+  const dsel=(k,i)=>{const list=k==="m"?MISSIONS:deps,cur=k==="m"?b.missions:b.deps,v=cur[i]||"",other=cur[1-i];
+    return `<div><label class="f" for="bD${k}${i}">${k==="m"?"Mission":"Deployment"} ${i+1}</label><select id="bD${k}${i}" data-dsel="${k}${i}"><option value="">—</option>${list.map(x=>`<option value="${x.id}" ${x.id===v?"selected":""} ${x.id===other?"disabled":""}>${esc(x.n)}</option>`).join("")}</select></div>`};
+  const drafts=dsel("m",0)+dsel("m",1)+dsel("d",0)+dsel("d",1);
+
   // ---- Status readouts ----
-  // Phone sticky bar: compact bars. Wide status panel: ring gauges (a 270° arc,
-  // echoing the ring in the Data Disc logo).
+  // Phone sticky bar: compact bars. Band: ring gauges (a 270° arc, echoing the
+  // ring in the Data Disc logo). Strip: slim bars once the band scrolls away.
   const meters=`<div class="meters">
    <div class="meter ${t.min>L.min?"over":""}"><div class="n">${t.min} <span>/ ${L.min}</span></div><div class="k">Minerals · ${L.min-t.min>=0?(L.min-t.min)+" left":"over"}</div><div class="bar"><i style="width:${pct(t.min,L.min)}%"></i></div></div>
    <div class="meter ${t.gas>L.gas?"over":""}"><div class="n">${t.gas} <span>/ ${L.gas}</span></div><div class="k">Vespene Gas · ${L.gas-t.gas>=0?(L.gas-t.gas)+" left":"over"}</div><div class="bar"><i style="width:${pct(t.gas,L.gas)}%"></i></div></div></div>`;
@@ -1476,14 +1610,18 @@ function renderBuild(){
   // Slots: a pip per slot (lit = used, red = over), so what's left reads at a glance.
   const slotGrid=`<div class="slotgrid">${SLOT_TYPES.map(s=>{const u=t.used[s],a=t.avail[s],n=Math.max(u,a);
     const pips=n&&n<=8?Array.from({length:n},(_,i)=>`<i class="${i<u?(i<a?"on":"x"):""}"></i>`).join(""):"";
-    return `<div class="sc ${u>a?"over":a&&u===a?"full":!a&&!u?"none":""}" title="${s}: ${u} of ${a} used"><span class="pips" aria-hidden="true">${pips}</span><b>${u}/${a}</b><small><span class="lf">${s}</span><span class="ls">${s==="Support"?"Supp":s}</span></small></div>`}).join("")}</div>`;
-  const is=issues(b),legal=!is.length;
-  const res=`<div class="resbar">${meters}${slotGrid}<button class="chkline ${legal?"ok":"bad"}" data-gochk>${legal?"Roster is legal":`${is.length} issue${is.length===1?"":"s"} · see Roster check`}</button></div>`;
+    const flash=fresh.some(x=>x.startsWith(s+" slots"))?" alert":"";
+    return `<div class="sc ${u>a?"over"+flash:a&&u===a?"full":!a&&!u?"none":""}" title="${s}: ${u} of ${a} used"><span class="pips" aria-hidden="true">${pips}</span><b>${u}/${a}</b><small><span class="lf">${s}</span><span class="ls">${s==="Support"?"Supp":s}</span></small></div>`}).join("")}</div>`;
+  const chkl=`<button class="chkline ${legal?"ok":"bad"}${alert}" data-gochk>${legal?"Roster is legal":`${is.length} problem${is.length===1?"":"s"} · see Roster check`}</button>`;
+  const res=`<div class="resbar">${meters}${slotGrid}${chkl}</div>`;
+  const mm=(lab,v,max)=>`<div class="mm${v>max?" over":""}"><div class="n"><small>${lab}</small>${v} <span>/ ${max}</span></div><div class="bar"><i style="width:${pct(v,max)}%"></i></div></div>`;
+  const strip=`<div class="bstripw"><div class="bstrip">${mm("Minerals",t.min,L.min)}${mm("Gas",t.gas,L.gas)}${slotGrid}${chkl}</div></div>`;
 
-  // ---- Tactical cards: the middle shows only the ones you've taken ----
+  // ---- Tactical cards: the roster shows only the ones you've taken ----
   const tacMeta=tc=>{const sl=Object.entries(tc.slots).filter(e=>e[1]).map(e=>`+${e[1]} ${e[0]}`).join(" ");return tc.type==="Creep"||tc.type==="Virus"?tc.type+" card":sl||(tc.unk?"slots: set below":"")};
   const taken=tacs.filter(tc=>b.tac[tc.id]);
-  let tac=`<div class="panel"><h2>Tactical cards <small>${taken.length?`${taken.length} card${taken.length===1?"":"s"} · `:""}${t.gas} gas</small></h2>`;
+  const addBtn=(k,lab)=>lay===2?`<button class="btn sm addbtn" data-drawer="${k}">+ ${lab}</button>`:"";
+  let tac=`<div class="panel"><h2><span class="hgrp">Tactical cards <small>${taken.length?`${taken.length} card${taken.length===1?"":"s"} · `:""}${t.gas} gas</small></span>${addBtn("tac","Add card")}</h2>`;
   taken.forEach(tc=>{const q=b.tac[tc.id];const el=eligible(b,tc.tags);
     tac+=`<div class="item tc on${freshKey==="t:"+tc.id?" fresh":""}"><div class="hd"><div class="grow"><button class="link" data-tac="${tc.id}">${esc(tc.n)}</button><div class="meta">${tacMeta(tc)}${tc.uq?' <span class="tag">Unique</span>':""}${tc.unk?' <span class="tag warn">No card text</span>':""}${!el?' <span class="tag warn">Not allowed with this faction</span>':""}</div></div>
     <span class="cost">${tc.gas}</span><span class="step"><button data-tq="${tc.id}" data-d="-1" aria-label="Remove ${esc(tc.n)}">−</button><output>${q}</output><button data-tq="${tc.id}" data-d="1" aria-label="Add ${esc(tc.n)}" ${tc.uq?"disabled":""}>+</button></span></div>
@@ -1492,54 +1630,81 @@ function renderBuild(){
     tac+=`<div class="empty"><b>No tactical cards yet</b>Tactical cards open slots for your units${need?`, and this army needs exactly one ${need} card`:""}. Add them from the ${where}.</div>`}
   const tacPickList=tacs.map(tc=>{const q=b.tac[tc.id]||0,el=eligible(b,tc.tags),dis=!el||(tc.uq&&q);
     return `<button class="pick" data-tq="${tc.id}" data-d="1" ${dis?"disabled":""}><span><b>${esc(tc.n)}</b><br><span class="note">${tacMeta(tc)}${tc.uq?" · Unique":""}${!el?" · not with this faction":""}</span></span><span class="cost">${q?`<span class="have">✓${q>1?" "+q:""}</span>`:""}${tc.gas} gas</span></button>`}).join("");
-  tac+=lay===3?`</div>`:`<details id="pickT" ${openPick==="t"?"open":""}><summary>Add a tactical card</summary><div class="picker dense">${tacPickList}</div></details></div>`;
+  tac+=lay===1?`<details id="pickT" ${openPick==="t"?"open":""}><summary>Add a tactical card</summary><div class="picker dense">${tacPickList}</div></details></div>`:`</div>`;
 
   // ---- Units ----
-  let un=`<div class="panel"><h2>Units <small>${b.units.length} unit${b.units.length===1?"":"s"}</small></h2>`;
+  let un=`<div class="panel"><h2><span class="hgrp">Units <small>${b.units.length} unit${b.units.length===1?"":"s"}</small></span>${addBtn("units","Add unit")}</h2>`;
   if(!b.units.length)un+=`<div class="empty"><b>No units deployed</b>Add units from the ${where}. Each one fills slots equal to its starting Supply.</div>`;
   b.units.forEach((bu,i)=>{const u=U(bu.id);const ci=bu.ci;
     un+=`<div class="item ru${freshKey==="u:"+bu.uid?" fresh":""}"><div class="hd"><div class="grow"><button class="link" data-unit="${u.id}" data-bi="${i}">${esc(u.n)}</button><div class="meta">${u.unk?`<select data-uslot="${i}" style="min-height:32px;padding:3px 6px;width:auto">${SLOT_TYPES.map(s=>`<option ${ (bu.slot||u.slot)===s?"selected":""}>${s}</option>`).join("")}</select> slot`:u.slot+" slot"} · Supply ${u.comps[ci][2]}${u.unk?' <span class="tag warn">No card</span>':""}</div></div><span class="cost">${unitCost(bu)}</span><button class="btn sm danger" data-urm="${i}" aria-label="Remove ${esc(u.n)}">✕</button></div>
     ${u.comps.length>1?`<div class="row" style="margin-top:6px"><select data-uci="${i}">${u.comps.map((c,j)=>`<option value="${j}" ${j===ci?"selected":""}>${c[0]} models — ${c[1]} minerals, Supply ${c[2]}</option>`).join("")}</select></div>`:`<div class="meta" style="margin-top:4px">${u.comps[0][0]} model${u.comps[0][0]>1?"s":""} — ${u.comps[0][1]} minerals</div>`}
     ${u.up.length?`<div class="ups chips">${u.up.map(x=>`<label><input type="checkbox" data-uup="${i}" value="${esc(x.n)}" ${(bu.ups||[]).includes(x.n)?"checked":""}><span>${esc(x.n)}${x.spec?' <span class="tag">Specialist</span>':""}${x.rep?` <span class="rep">replaces ${esc(x.rep)}</span>`:""}</span><span class="cost">+${x.c[Math.min(ci,x.c.length-1)]}</span></label>`).join("")}</div>`:""}</div>`});
   const pickList=units.map(u=>{const el=eligible(b,u.tags);return `<button class="pick" data-uadd="${u.id}" ${!el?"disabled":""}><span><b>${esc(u.n)}</b><br><span class="note">${u.unk?"slot unconfirmed":u.slot}${u.uq?" · Unique":""}${!el?" · needs "+u.tags.slice(1).join(", "):""}</span></span><span class="cost">${u.comps.map(c=>c[1]).join(" / ")}</span></button>`}).join("");
-  un+=lay===3?`</div>`:`<details id="pickU" ${openPick==="u"?"open":""}><summary>Add a unit</summary><div class="picker dense">${pickList}</div></details></div>`;
+  un+=lay===1?`<details id="pickU" ${openPick==="u"?"open":""}><summary>Add a unit</summary><div class="picker dense">${pickList}</div></details></div>`:`</div>`;
 
-  // ---- Draft cards, check, save, tools, saved rosters ----
-  const deps=DEPLOYS.filter(d=>(b.scale==="sk")===(d.sc==="sk"));
-  const draft=`<div class="panel quiet"><h2>Draft cards <small>2 Missions, 2 Deployments</small></h2>
-   <div class="ups chips">${MISSIONS.map(m=>`<label><input type="checkbox" data-mis="${m.id}" ${b.missions.includes(m.id)?"checked":""}><span class="grow">${m.n}</span></label>`).join("")}</div>
-   <div class="grp">Deployments (${b.scale==="sk"?"Skirmish 36×36″":"Standard 54×36″"})</div>
-   <div class="ups chips">${deps.map(d=>`<label><input type="checkbox" data-dep="${d.id}" ${b.deps.includes(d.id)?"checked":""}><span class="grow">${d.n}</span></label>`).join("")}</div></div>`;
-  const issuesList=`<ul class="issues">${is.length?is.map(x=>`<li>${esc(x)}</li>`).join(""):'<li class="ok">Roster is legal.</li>'}</ul>`;
-  // Save is the one loud action; file tools and saved rosters are quiet panels.
-  const saveRow=`<div class="row saverow"><button class="btn pri" id="bSave">Save roster</button>${st.rosters.some(r=>r.id===b.id)?`<button class="btn" id="bSaveAs">Save as new</button>`:""}</div>`;
-  const tools=`<div class="panel quiet"><h2>Roster tools</h2><div class="row"><button class="btn sm" id="bNew">New roster</button><button class="btn sm" id="bCopy">Copy as text</button><button class="btn sm" id="bPaste">Paste text</button><button class="btn sm" id="bExport">Export file</button><button class="btn sm" id="bImport">Import file</button><input type="file" id="bFile" accept=".json,.disc,application/json" hidden></div>
+  // ---- Catalog: a drawer on the Fold, a column from 900px ----
+  const catTabs=`<div class="seg cattabs" role="group" aria-label="Catalog">${[["units","Units"],["tac","Tactical cards"]].map(([k,v])=>`<button data-ctab="${k}" aria-pressed="${catTab===k}">${v}</button>`).join("")}</div>`;
+  const catHint=`<p class="note cathint">${catTab==="tac"?"Tap to add. Tactical cards open slots for units.":"Tap to add. Grey units need a different faction."}</p>`;
+  const catList=`<div class="picker dense">${catTab==="tac"?tacPickList:pickList}</div>`;
+  const dOn=drawerOpen&&!drawerNew?" on":"";
+  const drawer=`<div class="bscrim${dOn}" data-dclose></div><aside class="bdrawer${dOn}" role="dialog" aria-label="Add to roster"><div class="dh"><h3>Add to roster</h3><button class="btn sm" data-dclose>Done</button></div>${catTabs}${catHint}<div class="db">${catList}</div></aside>`;
+
+  // ---- Roster check and tools ----
+  const issuesList=`<ul class="issues">${is.length?is.map(x=>`<li${fresh.includes(x)?' class="new"':""}>${esc(x)}</li>`).join(""):'<li class="ok">Roster is legal.</li>'}</ul>`;
+  const chk=`<div class="panel${legal?"":" bad"}" id="bChk"><h2>Roster check${lay===2||lay===3?`<button class="btn sm" data-chkhide>Hide</button>`:""}</h2>${issuesList}</div>`;
+  const rs=rosterState(b);
+  // Save is the one loud action; everything else is a quiet tool.
+  const tools=`<div class="panel quiet toolsbar"><h2>Roster tools</h2><div class="row"><button class="btn pri" id="bSave">Save roster</button>${rs!=="new"?`<button class="btn sm" id="bSaveAs">Save as new</button>`:""}<span class="sep"></span>
+  <button class="btn sm" id="bLoad">Load roster${st.rosters.length?` (${st.rosters.length})`:""}</button><button class="btn sm" id="bNew">New roster</button><span class="sep"></span>
+  <button class="btn sm" id="bCopy">Copy as text</button><button class="btn sm" id="bPaste">Paste text</button><span class="sep"></span>
+  <button class="btn sm" id="bImport">Import file</button><button class="btn sm" id="bExport">Export file</button><input type="file" id="bFile" accept=".json,.disc,application/json" hidden></div>
   <p class="note" style="margin-bottom:0">${net.user?"Saved rosters sync to your account.":net.available?"Sign in (top right) to sync saved rosters across devices.":"Export a file to move rosters to another device."}</p></div>`;
-  const saved=st.rosters.length?`<div class="panel quiet"><h2>Saved rosters <small>${st.rosters.length}</small></h2>${st.rosters.map(r=>`<div class="sr${r.id===b.id?" cur":""}"><b class="nm" title="${esc(r.name)}">${esc(r.name)}</b><div class="meta">${r.id===b.id?'<span class="tag">Editing</span>':""}${RACES[r.race]} · ${SCALES[r.scale].n} · ${totals(r).min} minerals</div><div class="acts"><button class="btn sm" data-rload="${r.id}">Load</button>${net.user?`<button class="btn sm" data-rshare="${r.id}">Share</button>`:""}<button class="btn sm danger" data-rdel="${r.id}" aria-label="Delete ${esc(r.name)}">✕</button></div></div>`).join("")}</div>`:"";
-  // Phone: the check sits with Save at the end of the list. Wide: one status panel.
-  const chk=`<div class="panel" id="bChk"><h2>Roster check</h2>${issuesList}${saveRow}</div>`;
-  const status=`<div class="panel status" id="bChk">${gauges}${slotGrid}<div class="grp">Roster check</div>${issuesList}${saveRow}</div>`;
 
-  // ---- Arrange: catalog (what you could add) | roster (what's in it) | status (does it work) ----
-  // Same panels for every screen (see buildLayout); on desktop Units moves up
-  // under the form so additions from the catalog land in view.
+  // ---- Arrange ----
   let h;
-  if(lay===1)h=form+res+tac+un+draft+chk+tools+saved;
-  else{const cat=lay===3?`<aside class="bcat" aria-label="Catalog"><div class="panel quiet cat"><div class="seg cattabs" role="group" aria-label="Catalog">${[["units","Units"],["tac","Tactical cards"]].map(([k,v])=>`<button data-ctab="${k}" aria-pressed="${catTab===k}">${v}</button>`).join("")}</div>
-      <p class="note cathint">${catTab==="tac"?"Tap to add. Tactical cards open slots for units.":"Tap to add. Grey units need a different faction."}</p><div class="picker dense">${catTab==="tac"?tacPickList:pickList}</div></div></aside>`:"";
-    h=`<div class="bgrid l${lay}">${cat}<div class="bmain">${lay===3?form+un+tac+draft:form+tac+un+draft}</div><aside class="bside" aria-label="Roster status">${status+tools+saved}</aside></div>`}
-  // The side columns scroll on their own: keep their place across re-renders.
-  const keep=[".bcat",".bside"].map(q=>{const e=$("#v-build "+q);return e?e.scrollTop:0});
+  if(lay===1){const draft=`<div class="panel quiet"><h2>Draft cards <small>2 Missions, 2 Deployments</small></h2><div class="setgrid" style="margin-top:0">${drafts}</div></div>`;
+    h=form+res+tac+un+draft+chk+tools}
+  else{
+    const band=`<section class="panel band" aria-label="Roster"><div class="bandhd"><input type="text" id="bName" class="rname" value="${esc(b.name)}" aria-label="Roster name">${svdHTML(rs)}</div>
+     <div class="statusrow">${raceSeg(true)}${gauges}<div class="slotsblk">${slotGrid}${chkl}</div></div>
+     <div class="setgrid"><div><label class="f" for="bScale">Engagement scale</label><select id="bScale">${scaleOpts}</select></div>
+      <div><label class="f" for="bFac"><span>Faction card</span>${b.faction?`<button class="link lk" data-tac="${b.faction}">Read card</button>`:""}</label><select id="bFac"><option value="">Choose…</option>${facs.map(f=>`<option value="${f.id}" ${b.faction===f.id?"selected":""}>${f.n}</option>`).join("")}</select></div>
+      ${b.scale==="go"?`<div><label class="f" for="bGo">Minerals</label><input type="number" id="bGo" min="2001" step="50" value="${b.goMin}"></div>`:""}
+      <div class="grp2">Draft cards · bring 2 of each</div>${drafts}</div></section>`;
+    const cat=lay>=3?`<aside class="bcat" aria-label="Catalog"><div class="panel quiet cat">${catTabs}${catHint}${catList}</div></aside>`:"";
+    h=strip+band+(lay<4&&chkOpen?chk:"")+`<div class="bbody"><div class="bmain">${un+tac}</div>${cat}</div>`+tools
+      +(lay===4?`<aside class="panel brchk${legal?"":" bad"}" id="bChk" aria-label="Roster check"><h2>Roster check</h2>${issuesList}</aside>`:"")
+      +(lay===2?drawer:"")}
+  // The catalog column and drawer scroll on their own: keep their place across re-renders.
+  const keep=[".bcat",".bdrawer .db"].map(q=>{const e=$("#v-build "+q);return e?e.scrollTop:0});
   $("#v-build").innerHTML=h;
-  [".bcat",".bside"].forEach((q,i)=>{const e=$("#v-build "+q);if(e)e.scrollTop=keep[i]});
-  if(freshKey&&lay===3){const f=$("#v-build .fresh");if(f)f.scrollIntoView({block:"nearest"})}
+  [".bcat",".bdrawer .db"].forEach((q,i)=>{const e=$("#v-build "+q);if(e)e.scrollTop=keep[i]});
+  // A drawer that was just opened slides in (render it closed, then switch it on).
+  if(drawerOpen&&drawerNew){drawerNew=false;document.querySelectorAll("#v-build .bdrawer,#v-build .bscrim").forEach(e=>{void e.offsetWidth;e.classList.add("on")})}
+  if(freshKey&&lay>=2){const f=$("#v-build .bmain .fresh");if(f)f.scrollIntoView({block:"nearest"})}
   freshKey="";
+  updateStrip();
 }
+// The strip takes over once the band's status row (gauges, slots, legality) is half under the header.
+function updateStrip(){const s=$("#v-build .bstrip"),r=$("#v-build .band .statusrow");if(!s||!r)return;
+  const hb=$("header.top").getBoundingClientRect().bottom,rr=r.getBoundingClientRect();s.classList.toggle("on",rr.top+rr.height/2<hb)}
+addEventListener("scroll",()=>{if($("#v-build").classList.contains("on"))updateStrip()},{passive:true});
+// Header and rail heights, for the sticky strip, catalog and the check under the rail.
+function measureChrome(){const r=document.documentElement.style;r.setProperty("--hdr",$("header.top").offsetHeight+"px");r.setProperty("--railH",$("nav.tabs").offsetHeight+"px")}
+function closeDrawer(){drawerOpen=false;document.querySelectorAll("#v-build .bdrawer,#v-build .bscrim").forEach(e=>e.classList.remove("on"))}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drawerOpen)closeDrawer()});
 function onBuildClick(e){
-  const b=st.build,el=e.target.closest("button,input,select");if(!el)return;const ds=el.dataset;
-  if("gochk" in ds){const c=$("#bChk");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});return}
+  const b=st.build,el=e.target.closest("button,input,select,[data-dclose]");if(!el)return;const ds=el.dataset;
+  if("gochk" in ds){const lay=buildLayout();
+    if(lay===2||lay===3){if(!chkOpen){chkOpen=true;renderBuild()}}
+    const c=$("#bChk");if(!c)return;
+    if(lay===4){c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}
+    else c.scrollIntoView({behavior:"smooth",block:"center"});return}
+  if("chkhide" in ds){chkOpen=false;renderBuild();return}
+  if(ds.drawer){catTab=ds.drawer;drawerOpen=true;drawerNew=true;renderBuild();return}
+  if("dclose" in ds){closeDrawer();return}
   if(ds.ctab){catTab=ds.ctab;renderBuild();return}
-  // Adding from a phone/Fold picker keeps that picker open for the next pick.
+  // Adding from a phone picker keeps that picker open for the next pick.
   openPick=el.closest("#pickU")?"u":el.closest("#pickT")?"t":"";
   if(ds.race&&el.tagName==="BUTTON"){if(b.race!==ds.race){if(b.units.length||Object.keys(b.tac).length){if(!confirm("Switching race clears this roster's units and cards. Continue?"))return}Object.assign(b,{race:ds.race,faction:"",tac:{},tacSlots:{},units:[]})}}
   else if(ds.tac){showTac(ds.tac);return}
@@ -1550,21 +1715,19 @@ function onBuildClick(e){
   else if(el.id==="bExport"){openExport();return}
   else if(el.id==="bImport"){$("#bFile").click();return}
   else if(el.id==="bPaste"){openPaste();return}
-  else if(ds.rshare){shareRoster(st.rosters.find(r=>r.id===ds.rshare));return}
+  else if(el.id==="bLoad"){openRosters();return}
   else if(el.id==="bSave"){b.updated=Date.now();const copy=JSON.parse(JSON.stringify(b));pushRoster(copy);const i=st.rosters.findIndex(r=>r.id===b.id);if(i>=0)st.rosters[i]=copy;else st.rosters.push(copy);toast("Roster saved")}
   else if(el.id==="bSaveAs"){const sug=freeRosterName(b.name,st.rosters),name=prompt("Save as a new roster named:",sug);if(name===null)return;
     const copy=copyAsNew(b,name.trim()||sug);st.rosters.push(JSON.parse(JSON.stringify(copy)));pushRoster(copy);st.build=copy;toast(`Saved as “${copy.name}”`)}
   else if(el.id==="bCopy"){const txt=rosterText(b);(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast("Roster copied")).catch(()=>openModal("Roster text",`<pre style="white-space:pre-wrap;font:14px/1.4 var(--body)">${esc(txt)}</pre>`));return}
   else if(el.id==="bNew"){st.build=newBuild(b.race);toast("New roster started")}
-  else if(ds.rload){st.build=JSON.parse(JSON.stringify(st.rosters.find(r=>r.id===ds.rload)));toast("Roster loaded")}
-  else if(ds.rdel){if(!confirm("Delete this saved roster?"))return;st.rosters=st.rosters.filter(r=>r.id!==ds.rdel);st.tomb[ds.rdel]=Date.now();pushDelete(ds.rdel)}
   else return;
   save();renderBuild();
 }
 function onBuildChange(e){
   const b=st.build,el=e.target,ds=el.dataset;openPick="";
   if(el.id==="bFile"){if(el.files[0])importFile(el.files[0]);el.value="";return}
-  if(el.id==="bName"){b.name=el.value;save();return}
+  if(el.id==="bName"){b.name=el.value;save();const s=$("#v-build .svd");if(s)s.outerHTML=svdHTML(rosterState(b));return}
   if(el.id==="bScale"){b.scale=el.value;b.deps=[]}
   else if(el.id==="bGo"){b.goMin=Math.max(2001,+el.value||2001)}
   else if(el.id==="bFac"){b.faction=el.value}
@@ -1572,13 +1735,26 @@ function onBuildChange(e){
   else if(ds.uslot!==undefined){b.units[+ds.uslot].slot=el.value}
   else if(ds.uup!==undefined){const bu=b.units[+ds.uup];bu.ups=bu.ups||[];if(el.checked){if(!bu.ups.includes(el.value))bu.ups.push(el.value)}else bu.ups=bu.ups.filter(x=>x!==el.value)}
   else if(ds.ts){b.tacSlots[ds.ts]=b.tacSlots[ds.ts]||{};b.tacSlots[ds.ts][ds.s]=Math.max(0,+el.value||0)}
-  else if(ds.mis){if(el.checked){if(b.missions.length>=2){el.checked=false;toast("Pick 2 Missions");return}b.missions.push(ds.mis)}else b.missions=b.missions.filter(x=>x!==ds.mis)}
-  else if(ds.dep){if(el.checked){if(b.deps.length>=2){el.checked=false;toast("Pick 2 Deployments");return}b.deps.push(ds.dep)}else b.deps=b.deps.filter(x=>x!==ds.dep)}
+  else if(ds.dsel){const k=ds.dsel[0]==="m"?"missions":"deps",i=+ds.dsel[1],v=[b[k][0]||"",b[k][1]||""];v[i]=el.value;
+    b[k]=v.filter((x,j)=>x&&v.indexOf(x)===j)}
   else return;
   save();renderBuild();
 }
 $("#v-build").addEventListener("click",onBuildClick);
 $("#v-build").addEventListener("change",onBuildChange);
+
+// ---- Saved rosters: a dialog opened from Roster tools > Load roster ----
+function rosterListHTML(){const b=st.build;
+  if(!st.rosters.length)return `<div class="empty"><b>No saved rosters yet</b>Save roster keeps the one you're building here.</div>`;
+  return st.rosters.map(r=>`<div class="sr${r.id===b.id?" cur":""}"><b class="nm" title="${esc(r.name)}">${esc(r.name)}</b><div class="meta">${r.id===b.id?'<span class="tag">Editing</span>':""}${RACES[r.race]} · ${SCALES[r.scale].n} · ${totals(r).min} minerals</div><div class="acts">${r.id===b.id?"":`<button class="btn sm" data-rload="${r.id}">Load</button>`}${net.user?`<button class="btn sm" data-rshare="${r.id}">Share</button>`:""}<button class="btn sm danger" data-rdel="${r.id}" aria-label="Delete ${esc(r.name)}">✕</button></div></div>`).join("")}
+function openRosters(){$("#rTitle").textContent=`Saved rosters (${st.rosters.length})`;$("#rBody").innerHTML=rosterListHTML();const d=$("#rDlg");if(!d.open)d.showModal()}
+$("#rDlg").addEventListener("click",e=>{const d=$("#rDlg");if(e.target===d){d.close();return}
+  const el=e.target.closest("button");if(!el)return;const ds=el.dataset;
+  if(el.id==="rClose"){d.close();return}
+  if(ds.rload){const b=st.build;if(rosterState(b)!=="saved"&&(b.units.length||Object.keys(b.tac).length)&&!confirm(`“${b.name}” has unsaved changes. Load the other roster anyway?`))return;
+    st.build=JSON.parse(JSON.stringify(st.rosters.find(r=>r.id===ds.rload)));save();d.close();renderBuild();toast("Roster loaded");return}
+  if(ds.rshare){shareRoster(st.rosters.find(r=>r.id===ds.rshare));return}
+  if(ds.rdel){if(!confirm("Delete this saved roster?"))return;st.rosters=st.rosters.filter(r=>r.id!==ds.rdel);st.tomb[ds.rdel]=Date.now();pushDelete(ds.rdel);save();openRosters();renderBuild()}});
 
 /* ===================== SETUP VIEW ===================== */
 function setupRoster(){return st.setup.rosterId==="current"?st.build:(st.rosters.find(r=>r.id===st.setup.rosterId)||st.build)}
@@ -1697,9 +1873,9 @@ let cardFilter={q:"",race:null};
 // beside the list instead of a pop-up. cardSel is that card: {k:"unit"|"tac"|"mis", id}.
 let cardSel=null;
 const wideCards=()=>matchMedia("(min-width:600px)").matches;
-// Build tab: 1 = phone stack, 2 = list + sticky summary (Fold), 3 = catalog + list + summary (desktop).
-// Breakpoints match the WIDE SCREENS CSS.
-const buildLayout=()=>matchMedia("(min-width:1280px)").matches?3:wideCards()?2:1;
+// Build tab: 1 = phone stack, 2 = command band + catalog drawer (Fold), 3 = band + catalog
+// column (tablet), 4 = desktop (Roster check under the rail). Breakpoints match the BUILD CSS.
+const buildLayout=()=>matchMedia("(min-width:1100px)").matches?4:matchMedia("(min-width:900px)").matches?3:wideCards()?2:1;
 const missionCardHTML=x=>missionHTML(x,"std")+"<hr style='border:0;border-top:1px solid var(--line);margin:12px 0'>"+missionHTML(x,"sk");
 function cardDetailHTML(){
   const s=cardSel,x=s&&(s.k==="unit"?U(s.id):s.k==="tac"?T(s.id):M(s.id));
@@ -2000,7 +2176,7 @@ function onlineSetupHTML(r,mis){
 
 /* ===================== NAV ===================== */
 const TITLES={build:"Army builder",setup:"Game setup",play:"Battle tracker",cards:"Card reference",gloss:"Glossary"};
-function show(v){document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v?"true":"false"));document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("#title").textContent=TITLES[v];
+function show(v){if(v!=="build")drawerOpen=false;document.querySelectorAll("nav.tabs button").forEach(b=>b.setAttribute("aria-current",b.dataset.v===v?"true":"false"));document.querySelectorAll("section.view").forEach(s=>s.classList.toggle("on",s.id==="v-"+v));$("#title").textContent=TITLES[v];
   ({build:renderBuild,setup:renderSetup,play:renderPlay,cards:renderCards,gloss:renderGloss})[v]();window.scrollTo(0,0)}
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>show(b.dataset.v));
 // Phone status bar / installed-app title bar colour follows the page background.
@@ -2009,7 +2185,8 @@ $("#themeBtn").onclick=()=>{const r=document.documentElement;const dark=r.datase
 try{const th=localStorage.getItem(KEY+"-theme");if(th)document.documentElement.dataset.theme=th}catch(e){}
 syncThemeColor();
 show(st.game?"play":"build");
-["(min-width:600px)","(min-width:1280px)"].forEach(q=>{try{matchMedia(q).addEventListener("change",()=>{if($("#v-build").classList.contains("on"))renderBuild()})}catch(e){}});
+measureChrome();addEventListener("resize",()=>{measureChrome();if($("#v-build").classList.contains("on"))updateStrip()});
+["(min-width:600px)","(min-width:900px)","(min-width:1100px)"].forEach(q=>{try{matchMedia(q).addEventListener("change",()=>{measureChrome();if($("#v-build").classList.contains("on"))renderBuild()})}catch(e){}});
 netInit();
 // Installable app + offline start (sw.js). Not on the offline file copy: service workers need http(s).
 if("serviceWorker" in navigator&&/^https?:$/.test(location.protocol))window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
