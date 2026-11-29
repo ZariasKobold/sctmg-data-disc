@@ -496,11 +496,17 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
      stretching the row), so the catalog never runs past the end of your roster. */
   .bbody{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:stretch}
   .bbody{margin-bottom:12px}
-  .bmain{align-self:start}
-  .bmain>.panel:last-child{margin-bottom:0} /* so the catalog ends level with Tactical cards */
+  /* The roster column fills the row (at least as tall as the catalog's 420px), and its last
+     panel (Units) stretches into any spare space, ending level with the catalog. */
+  .bmain{display:flex;flex-direction:column}
+  .bmain>.panel:last-child{margin-bottom:0;flex:1}
   .bcatw{contain:size;min-height:420px}
-  .bcat{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,56px) + 58px);max-height:min(100%,calc(100vh - var(--hdr,56px) - 58px - 76px));overflow:auto;overscroll-behavior:contain;
-    padding:1px;scrollbar-width:thin;scrollbar-color:var(--hl) transparent}
+  .bcat{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--hdr,56px) + 58px);max-height:min(100%,calc(100vh - var(--hdr,56px) - 58px - 76px));
+    padding:1px;display:flex;flex-direction:column}
+  /* The panel is a fixed frame (its outline always shows); only the list inside scrolls. */
+  .bcat>.panel.cat{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;margin:0}
+  .bcat .cattabs,.bcat .cathint{flex-shrink:0}
+  .bcat .picker{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin-right:-8px;padding-right:8px;scrollbar-width:thin;scrollbar-color:var(--hl) transparent}
   .bcat>.panel:last-child{margin-bottom:0}
 }
 @media (min-width:1100px){
@@ -1686,9 +1692,9 @@ function renderBuild(){
       +(lay===4?`<aside class="panel brchk${legal?"":" bad"}" id="bChk" aria-label="Roster check"><h2>Roster check</h2><div class="chkb">${issuesList}</div></aside>`:"")
       +(lay===2?drawer:"")}
   // The catalog column and drawer scroll on their own: keep their place across re-renders.
-  const keep=[".bcat",".bdrawer .db"].map(q=>{const e=$("#v-build "+q);return e?e.scrollTop:0});
+  const keep=[".bcat .picker",".bdrawer .db"].map(q=>{const e=$("#v-build "+q);return e?e.scrollTop:0});
   $("#v-build").innerHTML=h;
-  [".bcat",".bdrawer .db"].forEach((q,i)=>{const e=$("#v-build "+q);if(e)e.scrollTop=keep[i]});
+  [".bcat .picker",".bdrawer .db"].forEach((q,i)=>{const e=$("#v-build "+q);if(e)e.scrollTop=keep[i]});
   // A drawer that was just opened slides in (render it closed, then switch it on).
   if(drawerOpen&&drawerNew){drawerNew=false;document.querySelectorAll("#v-build .bdrawer,#v-build .bscrim").forEach(e=>{void e.offsetWidth;e.classList.add("on")})}
   if(freshKey&&lay>=2){const f=$("#v-build .bmain .fresh");if(f)f.scrollIntoView({block:"nearest"})}

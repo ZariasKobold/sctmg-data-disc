@@ -380,11 +380,11 @@ try {
   expect(await $("#v-build .bmain .item.tc.fresh").count() === 1, "the card just added should be marked so it glows");
   await $('#v-build [data-ctab="units"]').click();
   await page.setViewportSize({ width: 1440, height: 600 }); // short window, so the catalog has room to scroll
-  await $("#v-build .bcat").evaluate(e => { e.scrollTop = 250; });
-  const scrolled = await $("#v-build .bcat").evaluate(e => e.scrollTop);
+  await $("#v-build .bcat .picker").evaluate(e => { e.scrollTop = 250; });
+  const scrolled = await $("#v-build .bcat .picker").evaluate(e => e.scrollTop);
   expect(scrolled > 100, `catalog should scroll in a short window (got ${scrolled})`);
   await $("#v-build .bcat button[data-uadd]:not([disabled])").nth(6).click();
-  expect(await $("#v-build .bcat").evaluate(e => e.scrollTop) === scrolled, "the catalog jumped back to the top after adding a unit");
+  expect(await $("#v-build .bcat .picker").evaluate(e => e.scrollTop) === scrolled, "the catalog jumped back to the top after adding a unit");
   await page.setViewportSize({ width: 1440, height: 900 });
 
   log("desktop (1440): side rail, and every view still works");
