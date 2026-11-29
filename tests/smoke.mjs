@@ -361,6 +361,14 @@ try {
   expect(await $("#pickU").count() === 0, "desktop should show the catalog, not the Add a unit dropdown");
   const chkBox = await $("#v-build .brchk").evaluate(e => { const r = e.getBoundingClientRect(), n = document.querySelector("nav.tabs").getBoundingClientRect(); return { top: r.top, nb: n.bottom, l: r.left, nl: n.left }; });
   expect(chkBox.top > chkBox.nb && Math.abs(chkBox.l - chkBox.nl) < 2, `Roster check should sit under the rail: ${JSON.stringify(chkBox)}`);
+  // The catalog ends with Tactical cards; Roster check runs down to Roster tools.
+  for (const y of [0, 99999]) {
+    // Wait two frames so the scroll handler has resized Roster check.
+    await page.evaluate(y => { window.scrollTo(0, y); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }, y);
+    const ends = await page.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect().bottom, c = document.querySelector("#v-build .brchk .chkb"); return { main: b("#v-build .bmain"), cat: b("#v-build .bcat"), chk: b("#v-build .brchk"), tools: b("#v-build .toolsbar"), hbar: c.scrollWidth > c.clientWidth, vbar: c.scrollHeight > c.clientHeight }; });
+    expect(ends.cat <= ends.main + 1 && ends.chk <= Math.min(ends.tools, 900) + 1 && !ends.hbar && !ends.vbar, `catalog should end with Tactical cards, Roster check with Roster tools, no sideways scroll: ${JSON.stringify(ends)}`);
+  }
+  await page.evaluate(() => window.scrollTo(0, 0));
   const minBefore = await text('#v-build .gauge[data-g="min"] .n');
   await $("#v-build .bcat button[data-uadd]:not([disabled])").nth(1).click();
   expect(await $("#v-build button[data-urm]").count() === 2, "adding from the catalog didn't add a unit");
