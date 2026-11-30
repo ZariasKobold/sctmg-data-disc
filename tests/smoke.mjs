@@ -354,6 +354,14 @@ try {
   // Every setup dropdown shows its full text.
   const cut = await page.evaluate(() => { const c = document.createElement("canvas").getContext("2d"); return [...document.querySelectorAll("#v-build .setgrid select")].filter(s => { c.font = getComputedStyle(s).font; return Math.max(...[...s.options].map(o => c.measureText(o.text).width)) + 34 > s.clientWidth; }).map(s => s.id); });
   expect(!cut.length, `band dropdowns too narrow for their text: ${cut}`);
+  // A full draft folds to one summary line after Confirm, on the same row as scale and faction; Edit reopens it.
+  for (const [id, i] of [["#bDm0", 1], ["#bDm1", 2], ["#bDd0", 1], ["#bDd1", 2]]) await $(id).selectOption({ index: i });
+  await $("#v-build [data-dfold]").click();
+  expect(await $("#v-build .dsum").count() === 1 && await $("#bDm0").count() === 0, "Confirm draft should fold the dropdowns into a summary");
+  expect(await page.evaluate(() => Math.abs(document.querySelector("#bScale").getBoundingClientRect().top - document.querySelector(".dsumt").getBoundingClientRect().top) < 2), "the folded draft should share the scale and faction row");
+  await $("#v-build [data-dedit]").click();
+  expect(await $("#bDm0").isVisible(), "Edit should reopen the draft dropdowns");
+  await $("#v-build [data-dfold]").click();
 
   log("desktop (1440): catalog column, Roster check under the rail");
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -361,6 +369,9 @@ try {
   expect(await $("#pickU").count() === 0, "desktop should show the catalog, not the Add a unit dropdown");
   const chkBox = await $("#v-build .brchk").evaluate(e => { const r = e.getBoundingClientRect(), n = document.querySelector("nav.tabs").getBoundingClientRect(); return { top: r.top, nb: n.bottom, l: r.left, nl: n.left }; });
   expect(chkBox.top > chkBox.nb && Math.abs(chkBox.l - chkBox.nl) < 2, `Roster check should sit under the rail: ${JSON.stringify(chkBox)}`);
+  await $("#v-build .band .chkline").hover();
+  expect(await $("#bChk").evaluate(e => getComputedStyle(e).animationName) === "chkPeek", "hovering the legality line should light up Roster check");
+  await page.mouse.move(0, 0);
   // The catalog ends with Tactical cards; Roster check runs down to Roster tools.
   for (const y of [0, 99999]) {
     // Wait two frames so the scroll handler has resized Roster check.

@@ -442,6 +442,11 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
 .setgrid label.f{height:15px;line-height:15px;align-items:flex-end}
 .setgrid label.f .lk{font:600 .72rem/15px var(--body);letter-spacing:0;text-transform:none}
 .setgrid select,.setgrid input{min-height:38px;padding:6px 8px;font-size:.92rem}
+.dsum{grid-column:1/-1;min-width:0}
+.dsumt{min-height:38px;display:flex;flex-direction:column;justify-content:center;padding:2px 10px;border:1px solid var(--line);border-radius:2px;background:color-mix(in srgb,var(--panel) 60%,transparent);font-size:.84rem;line-height:1.3}
+.dsumt span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dsumt b{display:inline-block;width:8.6em;font:600 .64rem var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.dconf{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:10px}
 .setgrid .grp2{grid-column:1/-1;font:600 .66rem var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:4px 0 -4px}
 @media (max-width:479px){.setgrid{grid-template-columns:minmax(0,1fr)}}
 .panel h2 .hgrp{display:flex;align-items:baseline;gap:10px}
@@ -488,6 +493,7 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
   .band .dial{width:108px}
   .band .gv b{font-size:1.6rem}
   .setgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .dsum{grid-column:span 2}.setgrid.go .dsum{grid-column:1/-1}
   .bstrip{grid-template-columns:200px 200px minmax(0,1fr) auto}
   .bstrip .slotgrid{grid-column:auto;order:0}
   .toolsbar .sep{display:block}
@@ -521,6 +527,7 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
 @media (min-width:1500px){
   .setgrid{grid-template-columns:repeat(6,minmax(0,1fr))}
   .setgrid .grp2{display:none}
+  .dsum{grid-column:span 4}.setgrid.go .dsum{grid-column:span 3}
   .bbody{grid-template-columns:minmax(0,1fr) 340px}
 }
 
@@ -534,6 +541,9 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
 @keyframes dotBlink{50%{opacity:.15}}
 @keyframes scanBg{from{background:color-mix(in srgb,var(--bad) 24%,transparent)}to{background:transparent}}
 @keyframes scanBar{from{transform:translateX(-120%)}to{transform:translateX(420%)}}
+/* Hovering (or keyboard-focusing) the legality line briefly lights up Roster check. */
+@keyframes chkPeek{35%{box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 70%,transparent),0 0 26px -4px var(--acc)}} /* from and back to the panel's own glow */
+#v-build:has(.band .chkline:hover,.band .chkline:focus-visible) #bChk{animation:chkPeek 1.1s ease-out}
 .chkline.alert{animation:chkPulse .9s ease-out 2;border-radius:2px;padding:2px 6px;margin-left:-6px}
 .chkline.alert::before{animation:dotBlink .3s steps(2) 6}
 .sc.over.alert,.brchk.flash{animation:chkPulse .9s ease-out 2}
@@ -543,6 +553,7 @@ details#pickU .picker,details#pickT .picker{margin-top:6px}
   background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bad) 55%,transparent) 70%,var(--bad) 96%,transparent);
   filter:blur(1px);animation:scanBar .85s cubic-bezier(.4,0,.2,1) 2 both}
 @media (prefers-reduced-motion:reduce){
+  #v-build:has(.band .chkline:hover,.band .chkline:focus-visible) #bChk{animation:none;box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 70%,transparent)}
   .chkline.alert,.chkline.alert::before,.sc.over.alert,.brchk.flash,.issues li.new,.issues li.new::after{animation:none}
   .issues li.new{background:color-mix(in srgb,var(--bad) 14%,transparent)}
   .issues li.new::after{content:none}}
@@ -1579,6 +1590,7 @@ function missionHTML(m,scale){const v=m[scale==="sk"?"sk":"std"];return `<div cl
 // (it glows once so you see where it landed), whether Roster check is open
 // under the band (600-1099px), whether the Fold's catalog drawer is open, and
 // the problems at the last redraw (new ones get the alert).
+let draftEdit=new Set(); // rosters whose draft cards are open for editing (a complete draft folds to one line)
 let catTab="units",openPick="",freshKey="",chkOpen=false,drawerOpen=false,drawerNew=false,lastChk={id:"",list:null};
 // "saved" when the roster matches its saved copy, "dirty" when it has edits, "new" when never saved.
 function rosterState(b){const s=st.rosters.find(r=>r.id===b.id);if(!s)return"new";const k=x=>JSON.stringify(Object.assign({},x,{updated:0}));return k(s)===k(b)?"saved":"dirty"}
@@ -1614,6 +1626,12 @@ function renderBuild(){
   const dsel=(k,i)=>{const list=k==="m"?MISSIONS:deps,cur=k==="m"?b.missions:b.deps,v=cur[i]||"",other=cur[1-i];
     return `<div><label class="f" for="bD${k}${i}">${k==="m"?"Mission":"Deployment"} ${i+1}</label><select id="bD${k}${i}" data-dsel="${k}${i}"><option value="">—</option>${list.map(x=>`<option value="${x.id}" ${x.id===v?"selected":""} ${x.id===other?"disabled":""}>${esc(x.n)}</option>`).join("")}</select></div>`};
   const drafts=dsel("m",0)+dsel("m",1)+dsel("d",0)+dsel("d",1);
+  // All four picked and confirmed: fold to a compact summary with an Edit link.
+  const dkey=b.id||"",dfull=b.missions.length===2&&b.deps.length===2,dfold=dfull&&!draftEdit.has(dkey);
+  const nm=(f,id)=>esc((f(id)||{}).n||id),dline=(t,ids,f)=>`<span><b>${t}</b> ${ids.map(id=>nm(f,id)).join(" · ")}</span>`;
+  const draftHTML=dfold?`<div class="dsum"><label class="f"><span>Draft cards</span><button class="link lk" data-dedit>Edit</button></label>
+      <div class="dsumt">${dline("Missions",b.missions,M)}${dline("Deployments",b.deps,D)}</div></div>`
+    :`<div class="grp2">Draft cards · bring 2 of each</div>${drafts}${dfull?`<div class="dconf"><span class="note">All four picked.</span><button class="btn sm" data-dfold>Confirm draft</button></div>`:""}`;
 
   // ---- Status readouts ----
   // Phone sticky bar: compact bars. Band: ring gauges (a 270° arc, echoing the
@@ -1683,10 +1701,10 @@ function renderBuild(){
   else{
     const band=`<section class="panel band" aria-label="Roster"><div class="bandhd"><input type="text" id="bName" class="rname" value="${esc(b.name)}" aria-label="Roster name">${svdHTML(rs)}</div>
      <div class="statusrow">${raceSeg(true)}${gauges}<div class="slotsblk">${slotGrid}${chkl}</div></div>
-     <div class="setgrid"><div><label class="f" for="bScale">Engagement scale</label><select id="bScale">${scaleOpts}</select></div>
+     <div class="setgrid${b.scale==="go"?" go":""}"><div><label class="f" for="bScale">Engagement scale</label><select id="bScale">${scaleOpts}</select></div>
       <div><label class="f" for="bFac"><span>Faction card</span>${b.faction?`<button class="link lk" data-tac="${b.faction}">Read card</button>`:""}</label><select id="bFac"><option value="">Choose…</option>${facs.map(f=>`<option value="${f.id}" ${b.faction===f.id?"selected":""}>${f.n}</option>`).join("")}</select></div>
       ${b.scale==="go"?`<div><label class="f" for="bGo">Minerals</label><input type="number" id="bGo" min="2001" step="50" value="${b.goMin}"></div>`:""}
-      <div class="grp2">Draft cards · bring 2 of each</div>${drafts}</div></section>`;
+      ${draftHTML}</div></section>`;
     const cat=lay>=3?`<div class="bcatw"><aside class="bcat" aria-label="Catalog"><div class="panel quiet edged cat">${catTabs}${catHint}${catList}</div></aside></div>`:"";
     h=strip+band+(lay<4&&chkOpen?chk:"")+`<div class="bbody"><div class="bmain">${tac+un}</div>${cat}</div>`+tools
       +(lay===4?`<aside class="panel brchk${legal?"":" bad"}" id="bChk" aria-label="Roster check"><h2>Roster check</h2><div class="chkb">${issuesList}</div></aside>`:"")
@@ -1720,6 +1738,8 @@ function onBuildClick(e){
     if(lay===4){c.classList.remove("flash");void c.offsetWidth;c.classList.add("flash")}
     else c.scrollIntoView({behavior:"smooth",block:"center"});return}
   if("chkhide" in ds){chkOpen=false;renderBuild();return}
+  if("dfold" in ds){draftEdit.delete(b.id||"");renderBuild();return}
+  if("dedit" in ds){draftEdit.add(b.id||"");renderBuild();$("#bDm0")?.focus();return}
   if(ds.drawer){catTab=ds.drawer;drawerOpen=true;drawerNew=true;renderBuild();return}
   if("dclose" in ds){closeDrawer();return}
   if(ds.ctab){catTab=ds.ctab;renderBuild();return}
@@ -1754,7 +1774,7 @@ function onBuildChange(e){
   else if(ds.uslot!==undefined){b.units[+ds.uslot].slot=el.value}
   else if(ds.uup!==undefined){const bu=b.units[+ds.uup];bu.ups=bu.ups||[];if(el.checked){if(!bu.ups.includes(el.value))bu.ups.push(el.value)}else bu.ups=bu.ups.filter(x=>x!==el.value)}
   else if(ds.ts){b.tacSlots[ds.ts]=b.tacSlots[ds.ts]||{};b.tacSlots[ds.ts][ds.s]=Math.max(0,+el.value||0)}
-  else if(ds.dsel){const k=ds.dsel[0]==="m"?"missions":"deps",i=+ds.dsel[1],v=[b[k][0]||"",b[k][1]||""];v[i]=el.value;
+  else if(ds.dsel){draftEdit.add(b.id||"");const k=ds.dsel[0]==="m"?"missions":"deps",i=+ds.dsel[1],v=[b[k][0]||"",b[k][1]||""];v[i]=el.value;
     b[k]=v.filter((x,j)=>x&&v.indexOf(x)===j)}
   else return;
   save();renderBuild();
